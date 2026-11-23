@@ -167,3 +167,5 @@ values
   (122, 13, 13, 'IN_PROGRESS', null),
   (123, 18, 13, 'NOT_STARTED', null),
   (124, 23, 13, 'COMPLETED', '2024-04-18T09:00:00');
+
+alter table training_records alter column id restart with 125;

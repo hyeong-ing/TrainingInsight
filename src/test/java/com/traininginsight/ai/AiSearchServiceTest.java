@@ -60,6 +60,51 @@ class AiSearchServiceTest {
     }
 
     @Test
+    void returnsRequiredAndOptionalCoursesWhenOnlyGenericCourseIsRequested() {
+        for (String query : List.of("교육", "교육만 보여줘", "전체 교육 찾아주세요")) {
+            AiCourseSearchResponse response = aiSearchService.searchCourses(query);
+
+            assertThat(response.fallbackUsed()).isFalse();
+            assertThat(response.interpretedCondition().keyword()).isNull();
+            assertThat(response.interpretedCondition().required()).isNull();
+            assertThat(courseIds(response)).containsExactly(
+                    1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L, 10L, 11L, 12L, 13L
+            );
+            assertThat(response.results()).anyMatch(CourseSearchResponse.Result::required);
+            assertThat(response.results()).anyMatch(course -> !course.required());
+        }
+    }
+
+    @Test
+    void returnsApplicableRequiredCoursesAndDepartmentOptionalCoursesForDepartmentRequests() {
+        assertDepartmentRequest(
+                "개발팀이 들어야하는 교육을 알려줘",
+                "개발팀",
+                1L, 2L, 3L, 13L
+        );
+        assertDepartmentRequest(
+                "품질팀이 들어야 하는 교육 보여줘",
+                "품질관리팀",
+                1L, 2L, 3L, 5L, 6L
+        );
+        assertDepartmentRequest(
+                "인사팀 교육 추천해줘",
+                "인사팀",
+                1L, 2L, 3L
+        );
+        assertDepartmentRequest(
+                "영업팀이 들어야 하는 교육",
+                "영업팀",
+                1L, 2L, 3L, 12L
+        );
+        assertDepartmentRequest(
+                "경영팀이 들어야하는 교육을 알려줘",
+                "경영지원팀",
+                1L, 2L, 3L
+        );
+    }
+
+    @Test
     void searchesDataAnalysisCourses() {
         AiCourseSearchResponse response = aiSearchService.searchCourses("데이터 분석 교육 찾아줘");
 
@@ -129,5 +174,14 @@ class AiSearchServiceTest {
         return response.results().stream()
                 .map(CourseSearchResponse.Result::courseId)
                 .toList();
+    }
+
+    private void assertDepartmentRequest(String query, String expectedDepartment, Long... expectedCourseIds) {
+        AiCourseSearchResponse response = aiSearchService.searchCourses(query);
+
+        assertThat(response.fallbackUsed()).isFalse();
+        assertThat(response.interpretedCondition().targetDepartment()).isEqualTo(expectedDepartment);
+        assertThat(response.interpretedCondition().required()).isNull();
+        assertThat(courseIds(response)).containsExactly(expectedCourseIds);
     }
 }

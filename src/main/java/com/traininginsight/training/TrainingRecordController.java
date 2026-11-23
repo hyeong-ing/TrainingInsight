@@ -8,7 +8,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-// 교육 이수 상태 변경 API 함수 PATCH /api/training-records/completion
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/training-records")

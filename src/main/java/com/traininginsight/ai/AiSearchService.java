@@ -6,13 +6,15 @@ import com.traininginsight.course.Course;
 import com.traininginsight.course.CourseRepository;
 import com.traininginsight.course.CourseService;
 import com.traininginsight.course.dto.CourseSearchResponse;
+import com.traininginsight.employee.Employee;
+import com.traininginsight.employee.EmployeeRepository;
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-// AI 검색
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -23,18 +25,20 @@ public class AiSearchService {
     private final AiClient aiClient;
     private final CourseService courseService;
     private final CourseRepository courseRepository;
+    private final EmployeeRepository employeeRepository;
 
-    // 사용자 자연어 query 받기
     public AiCourseSearchResponse searchCourses(String query) {
         try {
             AiSearchCondition condition = sanitize(aiClient.interpretCourseSearchCondition(query));
-            CourseSearchResponse courseSearchResponse = courseService.searchCourses(
-                    condition.keyword(),
-                    condition.category(),
-                    condition.required(),
-                    condition.targetDepartment(),
-                    condition.targetHireType()
-            );
+            CourseSearchResponse courseSearchResponse = isDepartmentWideRequest(condition)
+                    ? courseService.searchCoursesForDepartment(condition.targetDepartment())
+                    : courseService.searchCourses(
+                            condition.keyword(),
+                            condition.category(),
+                            condition.required(),
+                            condition.targetDepartment(),
+                            condition.targetHireType()
+                    );
 
             return new AiCourseSearchResponse(
                     condition,
@@ -60,14 +64,14 @@ public class AiSearchService {
             return new AiSearchCondition(null, null, null, null, null);
         }
 
-        Set<String> categories = courseRepository.findAllByOrderByIdAsc().stream()
+        List<Course> courses = courseRepository.findAllByOrderByIdAsc();
+        Set<String> categories = courses.stream()
                 .map(Course::getCategory)
                 .collect(Collectors.toSet());
-        Set<String> departments = courseRepository.findAllByOrderByIdAsc().stream()
-                .map(Course::getTargetDepartment)
-                .filter(value -> !ALL.equals(value))
+        Set<String> departments = employeeRepository.findAllByOrderByIdAsc().stream()
+                .map(Employee::getDepartment)
                 .collect(Collectors.toSet());
-        Set<String> hireTypes = courseRepository.findAllByOrderByIdAsc().stream()
+        Set<String> hireTypes = courses.stream()
                 .map(Course::getTargetHireType)
                 .filter(value -> !ALL.equals(value))
                 .collect(Collectors.toSet());
@@ -103,6 +107,14 @@ public class AiSearchService {
             return null;
         }
         return value.trim();
+    }
+
+    private boolean isDepartmentWideRequest(AiSearchCondition condition) {
+        return condition.targetDepartment() != null
+                && condition.keyword() == null
+                && condition.category() == null
+                && condition.required() == null
+                && condition.targetHireType() == null;
     }
 
     private String buildReason(AiSearchCondition condition) {

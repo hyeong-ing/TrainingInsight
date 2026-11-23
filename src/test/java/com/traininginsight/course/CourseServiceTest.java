@@ -60,6 +60,13 @@ class CourseServiceTest {
     }
 
     @Test
+    void departmentRequestCombinesApplicableRequiredCoursesWithDepartmentOptionalCourses() {
+        CourseSearchResponse response = courseService.searchCoursesForDepartment("개발팀");
+
+        assertThat(courseIds(response)).containsExactly(1L, 2L, 3L, 13L);
+    }
+
+    @Test
     void returnsAllCoursesWhenNoConditionExists() {
         CourseSearchResponse response = courseService.searchCourses(null, " ", null, "", null);
 

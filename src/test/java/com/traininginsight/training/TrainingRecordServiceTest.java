@@ -24,6 +24,17 @@ class TrainingRecordServiceTest {
     private TrainingRecordRepository trainingRecordRepository;
 
     @Test
+    void createsCompletionRecordWhenNoRecordExists() {
+        assertThat(trainingRecordRepository.findAllByEmployeeIdAndCourseId(1L, 8L)).isEmpty();
+
+        trainingRecordService.updateCompletion(1L, 8L, true);
+
+        assertThat(trainingRecordRepository.findAllByEmployeeIdAndCourseId(1L, 8L))
+                .extracting(TrainingRecord::getStatus)
+                .containsExactly(TrainingStatus.COMPLETED);
+    }
+
+    @Test
     void savesCompletedRecordWhenCompletedIsTrue() {
         trainingRecordService.updateCompletion(2L, 1L, true);
 

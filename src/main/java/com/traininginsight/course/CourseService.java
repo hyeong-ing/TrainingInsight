@@ -7,7 +7,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-// 교육 검색 비즈니스 로직
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -17,7 +16,6 @@ public class CourseService {
 
     private final CourseRepository courseRepository;
 
-    // 검색 조건
     public CourseSearchResponse searchCourses(
             String keyword,
             String category,
@@ -43,6 +41,30 @@ public class CourseService {
                 .toList();
 
         return new CourseSearchResponse(results);
+    }
+
+    public CourseSearchResponse searchCoursesForDepartment(String department) {
+        String normalizedDepartment = normalize(department);
+
+        List<CourseSearchResponse.Result> results = courseRepository.findAllByOrderByIdAsc().stream()
+                .filter(course -> matchesDepartmentWideRequest(course, normalizedDepartment))
+                .map(this::toResult)
+                .toList();
+
+        return new CourseSearchResponse(results);
+    }
+
+    private boolean matchesDepartmentWideRequest(Course course, String department) {
+        if (!ALL.equals(course.getTargetHireType())) {
+            return false;
+        }
+
+        if (course.isRequired()) {
+            return ALL.equals(course.getTargetDepartment())
+                    || course.getTargetDepartment().equalsIgnoreCase(department);
+        }
+
+        return course.getTargetDepartment().equalsIgnoreCase(department);
     }
 
     private boolean matchesKeyword(Course course, String keyword) {

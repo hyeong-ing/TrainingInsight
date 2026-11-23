@@ -11,18 +11,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-// 프론트에서 체크박스 수료 상태를 바꿀 때 사용
 @Service
 @RequiredArgsConstructor
 public class TrainingRecordService {
-
-    private static final String ALL = "ALL";
 
     private final EmployeeRepository employeeRepository;
     private final CourseRepository courseRepository;
     private final TrainingRecordRepository trainingRecordRepository;
 
-    // 체크박스 업데이트
     @Transactional
     public void updateCompletion(Long employeeId, Long courseId, boolean completed) {
         Employee employee = employeeRepository.findById(employeeId)
@@ -30,7 +26,7 @@ public class TrainingRecordService {
         Course course = courseRepository.findById(courseId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Course not found"));
 
-        if (!isTargetCourse(employee, course)) {
+        if (!course.appliesTo(employee.getDepartment(), employee.getHireType())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Employee is not a target for this course");
         }
 
@@ -43,14 +39,5 @@ public class TrainingRecordService {
         }
 
         records.forEach(record -> record.updateStatus(status));
-    }
-
-    private boolean isTargetCourse(Employee employee, Course course) {
-        return matchesTarget(course.getTargetDepartment(), employee.getDepartment())
-                && matchesTarget(course.getTargetHireType(), employee.getHireType());
-    }
-
-    private boolean matchesTarget(String target, String employeeValue) {
-        return ALL.equals(target) || target.equals(employeeValue);
     }
 }
